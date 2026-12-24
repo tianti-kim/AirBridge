@@ -1,0 +1,119 @@
+name: Build AirBridge for Windows 10/11
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'app/**'
+      - 'packages/**'
+      - 'support/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.fvmrc'
+      - '.github/workflows/build_airbridge_windows.yml'
+
+env:
+  FLUTTER_VERSION: '3.41.9'
+
+permissions:
+  contents: read
+
+jobs:
+  build_windows_x64:
+    runs-on: windows-latest
+    steps:
+      - name: Enable long paths
+        shell: pwsh
+        run: git config --system core.longpaths true
+
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Verify toolchain
+        shell: pwsh
+        run: |
+          flutter --version
+          dart --version
+          rustc --version
+          cargo --version
+          git --version
+
+      - name: Build Windows MSIX helper required by the CMake install step
+        shell: pwsh
+        run: |
+          $makepri = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makepri.exe' | Select-Object -Last 1
+          if (-not $makepri) { throw 'Windows SDK makepri.exe was not found.' }
+          & $makepri.FullName new /pr support\build\msix\content /cf support\build\msix\priconfig.xml /mn support\build\msix\content\AppxManifest.xml /of support\build\msix\content\resources.pri /o
+          if ($LASTEXITCODE -ne 0) { throw 'makepri failed.' }
+          $makeappx = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\makeappx.exe'
+          & $makeappx pack /o /d support\build\msix\content /nv /p app\windows\localsend_msix_helper.msix
+          if ($LASTEXITCODE -ne 0) { throw 'makeappx failed.' }
+
+      - name: Resolve Flutter dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build Windows release
+        working-directory: app
+        run: flutter build windows --release
+
+      - name: Prepare installer payload
+        shell: pwsh
+        run: |
+          $payload = Join-Path $env:RUNNER_TEMP 'airbridge-payload'
+          $result = Join-Path $env:RUNNER_TEMP 'airbridge-result'
+          New-Item -ItemType Directory -Force -Path $payload, $result | Out-Null
+          Copy-Item 'app\build\windows\x64\runner\Release\*' $payload -Recurse -Force
+          Copy-Item 'app\assets\packaging\logo.ico' (Join-Path $payload 'logo.ico') -Force
+          "PAYLOAD=$payload" >> $env:GITHUB_ENV
+          "RESULT=$result" >> $env:GITHUB_ENV
+
+      - name: Build unsigned Windows installer
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem 'C:\Program Files (x86)\Inno Setup\ISCC.exe' -ErrorAction SilentlyContinue
+          if (-not $iscc) { $iscc = Get-ChildItem 'C:\Program Files\Inno Setup\ISCC.exe' -ErrorAction SilentlyContinue }
+          if (-not $iscc) { throw 'Inno Setup compiler ISCC.exe was not found.' }
+          & $iscc.FullName /DSkipSignTool /DSkipMsixHelper "/DPayloadDir=$env:PAYLOAD" "/DResultDir=$env:RESULT" support\scripts\compile_windows_exe-inno.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = Join-Path $env:RESULT 'AirBridge-Setup.exe'
+          if (-not (Test-Path $setup)) { throw 'Installer output was not created.' }
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirBridge-Windows10-11-x64-Setup
+          path: ${{ runner.temp }}\airbridge-result\AirBridge-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload portable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirBridge-Windows10-11-x64-Portable
+          path: app/build/windows/x64/runner/Release/**
+          if-no-files-found: error
+          retention-days: 14
