@@ -116,18 +116,18 @@ class _ReceiveTabState extends State<ReceiveTab> {
                             textAlign: TextAlign.center,
                           ),
                         ],
-                                                const SizedBox(height: 30),
-                        SizedBox(
-                          width: 240,
-                          child: FilledButton.icon(
-                            onPressed: () => context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send)),
-                            icon: const Icon(Icons.send_rounded),
-                            label: Text(t.sendTab.title),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                            ),
-                          ),
-                        ),
+                                               const SizedBox(height: 30),
+SizedBox(
+  width: 240,
+  child: FilledButton.icon(
+    onPressed: () => context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send)),
+    icon: const Icon(Icons.send_rounded),
+    label: Text(t.sendTab.title),
+    style: FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+    ),
+  ),
+),
                         const SizedBox(height: 12),
                         Text(
                           serverState == null ? t.general.offline : t.receiveTab.title,
