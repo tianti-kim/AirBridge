@@ -95,9 +95,7 @@ class _ReceiveTabState extends State<ReceiveTab> {
                         Text(
                           serverState == null ? t.general.offline : t.general.online,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-  color: serverState == null
-      ? Theme.of(context).colorScheme.error
-      : Theme.of(context).colorScheme.primary,
+  color: serverState == null ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary,
   fontWeight: FontWeight.w600,
 ),
                           textAlign: TextAlign.center,
