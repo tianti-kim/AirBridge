@@ -32,7 +32,9 @@ jobs:
         run: rm -rf lib/gen
       - name: Check format (app)
         working-directory: app
-        run: dart format --set-exit-if-changed lib test
+        run: dart format lib test
+git diff -- lib/pages/tabs/receive_tab.dart
+git diff --exit-code -- lib test
 
   test:
     runs-on: ubuntu-latest
