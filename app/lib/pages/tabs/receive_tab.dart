@@ -82,7 +82,7 @@ class _ReceiveTabState extends State<ReceiveTab> {
                           child: Icon(
                             Icons.devices_rounded,
                             size: 58,
-                            color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                                    color: Theme.of(context).colorScheme.onPrimaryContainer,
                           ),
                         ),
                         const SizedBox(height: 22),
@@ -94,7 +94,7 @@ class _ReceiveTabState extends State<ReceiveTab> {
                         const SizedBox(height: 8),
                         Text(
                           serverState == null ? t.general.offline : t.general.online,
-                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             color: serverState == null ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
