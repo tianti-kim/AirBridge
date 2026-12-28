@@ -118,7 +118,10 @@ class _ReceiveTabState extends State<ReceiveTab> {
                         SizedBox(
                           width: 240,
                           child: FilledButton.icon(
-                            onPressed: () => context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send)),
+                           onPressed: () =>
+    context.redux(homePageControllerProvider).dispatch(
+      ChangeTabAction(HomeTab.send),
+    ),
                             icon: const Icon(Icons.send_rounded),
                             label: Text(t.sendTab.title),
                             style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
